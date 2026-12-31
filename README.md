@@ -6,7 +6,7 @@
 
 <p align="center"><img src="docs/images/hiru.png" width="68%" alt="明るい画面。左にカメラと灯り、右に丸い操作盤"> <img src="docs/images/yoru.png" width="24%" alt="スマホの暗い画面"></p>
 
-**[お試し画面](https://atsu3.github.io/himori-saihai/)** では、画面の中の架空のロボットを動かせます。
+**[お試し画面](https://atsu3.github.io/himori-saihai/)** では、画面の中の架空のロボットを動かせます。準備の手順は [Home Assistant の準備](https://atsu3.github.io/himori-saihai/docs/setup.html) へ。
 
 > 組み立てた実機では、まだ試していません。模擬のロボットで検査した段階です。最初は車輪を浮かせて試してください。
 
@@ -20,15 +20,24 @@
 | 見る | カメラ(1 秒に約 2 枚)、近い障害物、速さ、向き、電池、頭脳の温度 |
 | 声、お供 | その機能の項目が HA にある機体だけ、ボタンが出る |
 
-## しくみ
+## しくみと、リポジトリの分け方
 
-```mermaid
-flowchart LR
-  A["スマホ・PC<br>采配の画面"] -- Tailscale --> B["Home Assistant<br>と Mosquitto"]
-  C["灯守 HIMORI<br>Raspberry Pi 4"] -- "Tailscale / MQTT" --> B
-```
+<p align="center"><img src="docs/images/kousei.svg" width="90%" alt="手元の画面、Home Assistant、ロボットの 3 つが Tailscale でつながる図"></p>
 
-ロボットから Home Assistant へつなぎに行きます。ルーターに穴を開ける設定(ポート開放)はいりません。
+| リポジトリ | 中身 | 入れる場所 |
+|---|---|---|
+| [himori](https://github.com/ATSU3/himori) | 3D プリントの部品、組み立て、ROS 2 | ロボットのラズパイ |
+| himori-saihai(ここ)の `dist/` `homeassistant/` | 操作画面、ダッシュボードの設定 | Home Assistant |
+| himori-saihai の `ros2/` | ROS 2 と HA のつなぎ役 | ロボットのラズパイ |
+
+himori だけでもロボットは動きます。Home Assistant から動かしたい人だけが、こちらを足します。HACS で画面を配るためにも、独立したリポジトリが必要です。
+
+つなぎ役が使う ROS 2 の名前は次のとおりです。片方を直すときは、もう片方も合わせてください。
+
+| 向き | 名前 |
+|---|---|
+| つなぎ役 → ロボット | `/cmd_vel`、`/akari/mode`、`/akari/color` |
+| ロボット → つなぎ役 | `/scan`、`/odom`、`/battery_state`、`/camera/image_raw/compressed` |
 
 ### 遠くから動かすときの安全
 
@@ -42,25 +51,20 @@ LiDAR は高さ約 41 cm にあります。**座布団、敷居、段差、小�
 
 ## 入れ方
 
-### 1. Tailscale でつなぐ
+### 1. Home Assistant を用意する
 
-[Tailscale](https://tailscale.com/) は、自分の機器だけの安全な通り道を作るソフトです。3 か所に入れ、同じアカウントでログインします。
+HA は、ラズパイ、余っている PC、Proxmox の仮想マシンなどで動きます。ロボットのラズパイとは別の機械に入れてください。機械の選び方、Mosquitto、ロボット用のユーザーの作り方は **[Home Assistant の準備](https://atsu3.github.io/himori-saihai/docs/setup.html)** にあります。
 
-- **ロボットの Raspberry Pi 4**: [公式の手順](https://tailscale.com/docs/install/linux)で入れたあと、次を実行します。出てきた URL を開いて許可します。
+### 2. Tailscale でつなぐ
 
-  ```bash
-  sudo tailscale up --hostname=himori-1
-  ```
+ロボットのラズパイ、HA、スマホの 3 つに [Tailscale](https://tailscale.com/) を入れ、同じアカウントでログインします。ロボットでは次を実行します。
 
-- **Home Assistant**: 設定 > アドオン で「Tailscale」を入れて起動します。
-- **スマホや PC**: Tailscale のアプリを入れます。
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --accept-routes --hostname=himori-1
+```
 
-Tailscale の管理画面で、ロボットの「Disable key expiry」を選んでください。選ばないと、期限が来たときにつながらなくなります。ロボットから HA が見えるかは、`tailscale ping <HA の名前>` で分かります。
-
-### 2. Home Assistant の準備
-
-1. アドオン「Mosquitto broker」を入れ、MQTT の統合を有効にします。
-2. ロボット専用のユーザー(例 `himori-1`)を作ります。管理者にはしません。
+この作例では、HA の Tailscale アプリから家のネットワークを見せ(`advertise_routes`)、ロボットは家の中での HA の IP につないでいます。[くわしい設定](https://atsu3.github.io/himori-saihai/docs/setup.html#tailscale)
 
 ### 3. ロボットの準備
 
@@ -72,7 +76,7 @@ cd ~/himori_ws/src && git clone https://github.com/ATSU3/himori-saihai.git
 cd ~/himori_ws && colcon build --symlink-install --packages-select himori_saihai
 cd src/himori-saihai/ros2/himori_saihai/systemd
 sudo mkdir -p /etc/himori && sudo install -m 600 himori-saihai.env.example /etc/himori/saihai.env
-sudo nano /etc/himori/saihai.env      # HA の Tailscale の IP、ユーザー、パスワード
+sudo nano /etc/himori/saihai.env      # HA の IP、ユーザー、パスワード
 sudo cp himori-saihai.service /etc/systemd/system/ && sudo systemctl enable --now himori-saihai
 ```
 
@@ -82,9 +86,9 @@ Nav2 の `collision_monitor` と一緒に使うときは、service の `saihai_b
 
 ### 4. 画面を入れる
 
-**HACS を使う場合**: HACS > ︙ > カスタムリポジトリ に `https://github.com/ATSU3/himori-saihai` を、種類「ダッシュボード」で足して、ダウンロードします。
+**[HACS](https://www.hacs.xyz/) を使う場合**: HACS > ︙ > カスタムリポジトリ に `https://github.com/ATSU3/himori-saihai` を、種類「ダッシュボード」で足して、ダウンロードします。
 
-**手で入れる場合**: [`dist/himori-saihai.js`](dist/himori-saihai.js) を HA の `/config/www/` に置き、設定 > ダッシュボード > ︙ > リソース に `/local/himori-saihai.js` を「JavaScript モジュール」で足します。
+**手で入れる場合**: [`dist/himori-saihai.js`](dist/himori-saihai.js) を HA の `/config/www/` に置き(アプリの File editor や Studio Code Server が使えます。`www` を初めて作ったときは HA を再起動)、設定 > ダッシュボード > ︙ > リソース に `/local/himori-saihai.js` を「JavaScript モジュール」で足します。
 
 そのあと新しいダッシュボードを作り、[`homeassistant/dashboard.yaml`](homeassistant/dashboard.yaml) の中身を貼ります。日没に灯りをともす例は [`automations.yaml`](homeassistant/automations.yaml) にあります。
 
@@ -98,10 +102,6 @@ Nav2 の `collision_monitor` と一緒に使うときは、service の `saihai_b
 | `entities` | 項目の名前が違うときの差し替え。例 `stop: button.my_stop` |
 
 2 台目は `ROBOT_ID=himori_2` にして、カードをもう 1 枚足します。
-
-## HIMORI 本体と分けている理由
-
-`himori` は、ロボットの形と、ロボットだけで動く部分です。Home Assistant がなくても作れて動きます。こちらは HA につなぎたい人だけが足すもので、HACS で画面を配るためにも、独立したリポジトリが必要です。
 
 ## 検査
 

@@ -1,0 +1,48 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home Assistant の準備 | 灯守 采配</title>
+<meta name="description" content="Home Assistant をラズパイ、PC、Proxmox に入れて、提灯ロボット HIMORI とつなぐまで"><link rel="stylesheet" href="https://atsu3.github.io/himori/docs/assets/style.css"></head><body>
+<header class="top"><div><a class="brand" href="index.html">灯守 采配</a><a href="index.html">お試し画面</a><a href="setup.html" aria-current="page">準備</a><a href="https://atsu3.github.io/himori/">灯守 HIMORI</a><a href="https://github.com/ATSU3/himori-saihai">GitHub</a></div></header>
+<main><h1>Home Assistant の準備</h1><p class="lead">Home Assistant(HA)は、家の機器をまとめて見たり動かしたりする無料のソフトです。ここでは、HA を入れてロボットとつなぐまでを順に進めます。</p>
+<h2 id="kousei">全体のつながり</h2>
+<figure class="fig"><img src="images/kousei.svg" width="900" height="520" alt="手元の画面、Home Assistant、ロボットの 3 つが Tailscale でつながる図"></figure>
+<div class="scroll"><table><thead><tr><th>リポジトリ</th><th>中身</th><th>入れる場所</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/ATSU3/himori">himori</a></td><td>3D プリントの部品、組み立て、ROS 2(走る、灯す、地図)</td><td>ロボットのラズパイ</td></tr>
+<tr><td><a href="https://github.com/ATSU3/himori-saihai">himori-saihai</a> の <code>dist</code> と <code>homeassistant</code></td><td>操作画面とダッシュボードの設定</td><td>HA</td></tr>
+<tr><td>himori-saihai の <code>ros2</code></td><td>ROS 2 と HA のつなぎ役</td><td>ロボットのラズパイ</td></tr></tbody></table></div>
+<p>つなぎ役は、himori の <code>/cmd_vel</code>、<code>/scan</code>、<code>/battery_state</code>、<code>/akari/mode</code> などの名前を使います。同じ名前を持つロボットなら、himori 以外でも使えます。</p>
+<h2 id="kikai">1. HA を動かす機械を選ぶ</h2>
+<div class="note"><p><strong>ロボットのラズパイとは別の機械に入れてください。</strong>HA は家でずっと動かしておくものです。ロボットの電源を切っても、画面と記録が残ります。</p></div>
+<div class="scroll"><table><thead><tr><th>機械</th><th>必要なもの</th><th>向いている人</th></tr></thead><tbody>
+<tr><td><a href="https://www.home-assistant.io/installation/raspberrypi">ラズパイ</a></td><td>Raspberry Pi 4 か 5(メモリ 2 GB 以上)、microSD 32 GB 以上</td><td>初めての人。小さくて電気代も少ない</td></tr>
+<tr><td><a href="https://www.home-assistant.io/installation/mini-pc/">余っている PC、ミニ PC</a></td><td>UEFI で起動する x86-64 の PC、32 GB 以上のディスク</td><td>PC を 1 台、HA 専用にできる人。<strong>ディスクの中身は消える</strong></td></tr>
+<tr><td><a href="https://www.home-assistant.io/installation/proxmox">Proxmox</a></td><td>Proxmox VE 8.4.1 以上。2 コア、メモリ 2 GB、空き 32 GB 以上</td><td>1 台の PC で、HA のほかにも色々動かしたい人</td></tr>
+<tr><td><a href="https://www.home-assistant.io/installation/linux/#install-home-assistant-container">Docker(Container 版)</a></td><td>Linux と Docker</td><td>Docker に慣れた人。「アプリ」が使えないので、Mosquitto と Tailscale は自分で入れる</td></tr></tbody></table></div>
+<p>条件は 2026 年 12 月 31 日に公式のページで確かめたものです。迷ったら、ラズパイか Proxmox の「Home Assistant OS」を選んでください。下の手順は OS 版で書いています。</p>
+<h2 id="ireru">2. HA を入れる</h2>
+<h3>ラズパイの場合</h3>
+<ol class="steps"><li>手元の PC に、公式の <a href="https://www.home-assistant.io/installation/raspberrypi">Home Assistant Installer</a> を入れる。</li><li>microSD を挿し、Installer で HA を書き込む。</li><li>ラズパイに microSD と LAN ケーブルを挿し、電源を入れる。</li><li>同じ家の中の PC で <code>http://homeassistant.local</code> を開く。開かなければ、うしろに <code>:8123</code> を付ける。</li><li>画面に沿って、最初のユーザーを作る。</li></ol>
+<h3>Proxmox の場合</h3>
+<ol class="steps"><li>Proxmox の画面で、版が 8.4.1 以上かを見る。</li><li>手元の PC に Home Assistant Installer を入れる。Proxmox の中ではなく、手元の PC で動かす。</li><li>Installer に Proxmox のアドレスとユーザーを入れる。仮想マシンは Installer が作る。</li><li>最初の割り当ては 4 コア、メモリ 4 GB。2 コア、2 GB まで減らせる。</li><li>できあがったら、ラズパイと同じように開いてユーザーを作る。</li></ol>
+<h2 id="app">3. HA に足すもの</h2>
+<ol class="steps"><li><strong>Mosquitto broker</strong>: 設定 &gt; アプリ で入れて起動する。そのあと 設定 &gt; デバイスとサービス に出る MQTT を「追加」する。</li><li><strong>ロボット用のユーザー</strong>: 設定 &gt; 人 &gt; ユーザー で、例えば <code>himori-1</code> を作る。管理者にはしない。</li><li><strong>Tailscale</strong>: 設定 &gt; アプリ で入れて起動し、画面の案内に沿ってログインする。</li></ol>
+<p>「アプリ」は、前の版の HA では「アドオン」という名前です。</p>
+<h2 id="tailscale">4. Tailscale でつなぐ</h2>
+<p>ロボットのラズパイ、HA、スマホの 3 つを、同じアカウントでつなぎます。ロボットから HA へ届く道は 2 つあります。</p>
+<div class="scroll"><table><thead><tr><th>道</th><th>設定</th><th>使う HA のアドレス</th></tr></thead><tbody>
+<tr><td>家のネットワークごと見せる(この作例で使用)</td><td>HA の Tailscale アプリの <code>advertise_routes</code> に家の範囲(例 <code>192.168.1.0/24</code>)を入れ、<a href="https://tailscale.com/">Tailscale</a> の管理画面で許可する</td><td>家の中での HA の IP</td></tr>
+<tr><td>HA に直接つなぐ</td><td>足す設定は少ない。環境によっては 8123 や 1883 に届かない</td><td>HA の Tailscale の IP(<code>100.</code> で始まる)</td></tr></tbody></table></div>
+<p>ロボットのラズパイでは、次を実行します。</p>
+<pre><code>curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --accept-routes --hostname=himori-1
+nc -vz 192.168.1.10 1883        # HA の IP に変える。succeeded と出れば届いている</code></pre>
+<ul><li>管理画面で、ロボットと HA の「Disable key expiry」を選びます。選ばないと、期限が来たときに切れます。</li><li>家と外出先のネットワークが同じ番号(例えば両方 <code>192.168.1.x</code>)だと、届かないことがあります。</li></ul>
+<h2 id="robot">5. ロボットと画面を入れる</h2>
+<p>ここからは <a href="https://github.com/ATSU3/himori-saihai#3-ロボットの準備">采配の説明</a>の 3 と 4 に進みます。順番は次のとおりです。</p>
+<ol class="steps"><li>himori の <a href="https://atsu3.github.io/himori/docs/ros2.html">ROS 2 の準備</a>をして、ロボットだけで動くことを確かめる。</li><li>himori-saihai の「つなぎ役」をロボットに入れる。</li><li>HA の 設定 &gt; デバイスとサービス &gt; MQTT に「灯守 壱号」が出ることを確かめる。</li><li>操作画面を HA に入れ、ダッシュボードを作る。</li><li>車輪を浮かせて「前へ」と「とまれ」を試す。</li></ol>
+<h2 id="komatta">うまくいかないとき</h2>
+<div class="scroll"><table><thead><tr><th>ようす</th><th>見るところ</th></tr></thead><tbody>
+<tr><td>MQTT に「灯守 壱号」が出ない</td><td>ロボットで <code>journalctl -u himori-saihai -n 30</code>。HA の IP、ユーザー、パスワード</td></tr>
+<tr><td>「留守です」のまま</td><td>ロボットの電源と <code>tailscale status</code></td></tr>
+<tr><td>「遅れて届いた指示なので、動きませんでした」</td><td>ロボットと HA の時計のずれ。ロボットで <code>timedatectl</code></td></tr>
+<tr><td>「LiDAR の便りが無いので動けません」</td><td>LiDAR の線と <code>ros2 topic hz /scan</code></td></tr>
+<tr><td>カードが「Custom element doesn't exist」になる</td><td>リソースの登録。直したあと、画面を読み直す</td></tr></tbody></table></div>
+</main><footer><div>© 2026 ATSU3。ソフトウェアは Apache-2.0。Home Assistant、Tailscale、Proxmox は、それぞれの持ち主の製品です。このプロジェクトは公式のものではありません。</div></footer></body></html>

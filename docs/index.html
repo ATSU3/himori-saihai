@@ -4,7 +4,7 @@ body{--sumi:#2b2622;--kin:#80601a;margin:0;background:#ece5d8;color:var(--sumi);
 body:before{content:"";display:block;height:9px;background:repeating-linear-gradient(90deg,var(--sumi) 0 2px,#0000 2px 6px)}
 main{max-width:1080px;margin:auto;padding:16px}p{margin:0 4px 14px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}a{color:var(--kin)}
 button{font:inherit;background:none;color:inherit;border:1px solid;border-radius:3px;min-height:36px;padding:2px 14px;cursor:pointer;margin-left:auto}button:focus-visible{outline:3px solid var(--kin);outline-offset:2px}</style></head>
-<body><main><p><span><strong>お試し画面</strong>です。動くのは架空のロボットです。</span><a href="https://github.com/ATSU3/himori-saihai">使い方とデータ</a><a href="https://atsu3.github.io/himori/">灯守 HIMORI</a><button></button></p><himori-saihai></himori-saihai></main>
+<body><main><p><span><strong>お試し画面</strong>です。動くのは架空のロボットです。</span><a href="https://github.com/ATSU3/himori-saihai">使い方とデータ</a><a href="setup.html">HA の準備</a><a href="https://atsu3.github.io/himori/">灯守 HIMORI</a><button></button></p><himori-saihai></himori-saihai></main>
 <script type="module">import '../dist/himori-saihai.js';import{makeDemo}from'./demo.js';
 const c=document.querySelector('himori-saihai'),b=document.querySelector('button'),q=new URLSearchParams(location.search).get('theme');
 let yoru=q?q==='yoru':matchMedia('(prefers-color-scheme:dark)').matches;
