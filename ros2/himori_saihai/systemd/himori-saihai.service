@@ -1,0 +1,16 @@
+# User と himori_ws の場所は、自分の環境に合わせる
+[Unit]
+Description=HIMORI - Home Assistant bridge
+After=network-online.target tailscaled.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=ubuntu
+EnvironmentFile=/etc/himori/saihai.env
+ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source ~/himori_ws/install/setup.bash && exec ros2 run himori_saihai saihai_bridge.py'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,32 @@
+# 使いたいものだけ、設定 > オートメーション > 作成 > ︙ > 「YAML で編集」に 1 つずつ貼る
+# 車輪を動かす自動化は、人が見ていないと危ないので載せていない
+
+- alias: 日が沈んだら、灯守をともす
+  triggers:
+    - trigger: sun
+      event: sunset
+  conditions:
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: light.himori_1_akari
+          state: unavailable
+  actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.himori_1_akari
+      data:
+        effect: ろうそく
+        brightness_pct: 60
+
+- alias: 灯守の電池が減ったら知らせる
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.himori_1_battery_pct
+      below: 20
+      for: "00:01:00"
+  actions:
+    - action: persistent_notification.create
+      data:
+        title: 灯守 壱号
+        message: 電池が少なくなりました。充電してください。

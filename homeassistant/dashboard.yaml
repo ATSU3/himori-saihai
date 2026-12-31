@@ -1,0 +1,14 @@
+# 「采配」のダッシュボード。設定 > ダッシュボード > 追加 で新しく作り、
+# 右上の鉛筆 > ︙ > 「RAW 設定エディター」にこの中身を貼る
+title: 灯守 采配
+views:
+  - title: 壱号
+    path: ichigo
+    icon: mdi:lightbulb-on
+    type: panel
+    cards:
+      - type: custom:himori-saihai
+        prefix: himori_1        # ロボットの ROBOT_ID と同じ
+        title: 灯守
+        name: 壱号
+        # theme: hiru           # hiru = 昼(明るい) / yoru = 夜(暗い)。書かなければ HA の設定に合わせる
